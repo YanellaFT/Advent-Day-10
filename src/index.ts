@@ -1,6 +1,7 @@
 import { App } from "@slack/bolt";
 import { config } from "dotenv";
 import express from "express"
+import path from "path";
 
 config();
 
@@ -27,9 +28,12 @@ app.event("app_mention", async({ event, say }) => {
 });
 
 const webApp = express();
+const publicURL = path.resolve("public");
+
+webApp.use(express.static(publicURL));
 
 webApp.get("/", (_req, res) => {
-    res.type("html").send("<!DOCTYPE html><html><body>visualizer</body></html>");
+    res.sendFile(path.join(publicURL, "index.html"));
 });
 
 (async () =>{

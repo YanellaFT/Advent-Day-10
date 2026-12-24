@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8"/>
+        <title>Huddle Visualizer</title>
+        <link rel="stylesheet" href="/style.css">
+    </head>
+    <body>
+        <button id="shareBtn">Share Slack Tab Audio</button>
+        <canvas id="canvas"></canvas>
+
+        <script>
+            const shareBtn = document.getElementById("shareBtn");
+            const canvas = document.getElementById("canvas");
+            const ctx = canvas.getContext("2d");
+
+            let analyser;
+            let data;
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            shareBtn.addEventListener("click", async () => {
+                try {
+                const stream = await navigator.mediaDevices.getDisplayMedia({
+                    video: true,
+                    audio: true,
+                });
+
+                const audioTracks = stream.getAudioTracks();
+                console.log("audioTracks:", audioTracks.length, audioTracks[0]?.label || "none");
+                if (!audioTracks.length) {
+                    stream.getTracks().forEach((track) => track.stop());
+                    return;
+                }
+                stream.getVideoTracks().forEach((track) => track.stop());
+
+                const audioCtx = new AudioContext();
+                await audioCtx.resume();
+                console.log("audioCtx.state:", audioCtx.state);
+
+                const source = audioCtx.createMediaStreamSource(new MediaStream(audioTracks));
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                source.connect(analyser);
+
+                data = new Uint8Array(analyser.frequencyBinCount);
+                } catch (err) {
+                    console.error("getDisplayMedia failed:", err);
+                }
+            });
+
+            let lastLogTime = 0;
+
+            function draw() {
+                requestAnimationFrame(draw);
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (!analyser || !data) return;
+
+                analyser.getByteFrequencyData(data);
+
+                let peak = 0;
+                for (let i = 0; i < data.length; i++) {
+                    if (data[i] > peak) peak = data[i];
+                }
+
+                const now = performance.now();
+                if (now - lastLogTime > 1000) {
+                    console.log("peak:", peak);
+                    lastLogTime = now;
+                }
+
+                if (data.some((v) => v > 0)) {
+                    console.log("heard");
+                }
+
+                const barCount = data.length;
+                const barWidth = canvas.width / barCount;
+
+                ctx.fillStyle = "#ffffff";
+                for (let i = 0; i < barCount; i++) {
+                    const value = data[i] / 255;
+                    const barHeight = value * (canvas.height * 0.8);
+                    ctx.fillRect(i * barWidth, 0, barWidth - 1, barHeight);
+                }
+            } 
+            draw();
+
+
+        </script>
+    </body>
+</html>
