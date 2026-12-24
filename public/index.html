@@ -6,7 +6,7 @@
         <link rel="stylesheet" href="/style.css">
     </head>
     <body>
-        <button id="shareBtn">Share Slack Tab Audio</button>
+        <button id="shareBtn">Share Tab Audio</button>
         <canvas id="canvas"></canvas>
 
         <script>
@@ -14,40 +14,65 @@
             const canvas = document.getElementById("canvas");
             const ctx = canvas.getContext("2d");
 
+            let audioCtx;
+            let source;
             let analyser;
             let data;
 
+            const sand = new Image();
+            sand.src = "/assets/sand.png";
+            const pixelScale = 2;
+            let sandPattern = null;
+
+            sand.onload = () => {
+                sandPattern = ctx.createPattern(sand, "repeat");
+                if (sandPattern && sandPattern.setTransform) {
+                    sandPattern.setTransform(new DOMMatrix().scale(pixelScale, pixelScale));
+                }
+            }
+
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
+            window.addEventListener("resize", () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
 
             shareBtn.addEventListener("click", async () => {
-                try {
+                // const stream = await navigator.mediaDevices.getUserMedia({ 
+                //     audio: true, 
+                //     video: false 
+                // });
                 const stream = await navigator.mediaDevices.getDisplayMedia({
                     video: true,
                     audio: true,
                 });
 
                 const audioTracks = stream.getAudioTracks();
-                console.log("audioTracks:", audioTracks.length, audioTracks[0]?.label || "none");
+                // console.log("audioTracks:", audioTracks.length, audioTracks[0]?.label || "none");
                 if (!audioTracks.length) {
                     stream.getTracks().forEach((track) => track.stop());
                     return;
                 }
                 stream.getVideoTracks().forEach((track) => track.stop());
 
-                const audioCtx = new AudioContext();
-                await audioCtx.resume();
-                console.log("audioCtx.state:", audioCtx.state);
+                if (!audioCtx) {
+                    audioCtx = new AudioContext();
+                }
 
-                const source = audioCtx.createMediaStreamSource(new MediaStream(audioTracks));
+                await audioCtx.resume();
+                // console.log("audioCtx.state:", audioCtx.state);
+
+                if (source) {
+                    source.disconnect();
+                }
+                source = audioCtx.createMediaStreamSource(new MediaStream(audioTracks));
                 analyser = audioCtx.createAnalyser();
                 analyser.fftSize = 128;
+                analyser.smoothingTimeConstant = 0.75;
                 source.connect(analyser);
 
                 data = new Uint8Array(analyser.frequencyBinCount);
-                } catch (err) {
-                    console.error("getDisplayMedia failed:", err);
-                }
             });
 
             let lastLogTime = 0;
@@ -55,9 +80,25 @@
             function draw() {
                 requestAnimationFrame(draw);
 
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.save();
 
-                if (!analyser || !data) return;
+                ctx.imageSmoothingEnabled = false;
+                if (sandPattern) {
+                    ctx.fillStyle = sandPattern;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                } else {
+                    ctx.fillStyle = "#051650";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                }
+
+                ctx.shadowBlur = 0;
+                // ctx.fillStyle = "#CBBD93";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                if (!analyser || !data) {
+                    ctx.restore();
+                    return;
+                }
 
                 analyser.getByteFrequencyData(data);
 
@@ -72,19 +113,37 @@
                     lastLogTime = now;
                 }
 
-                if (data.some((v) => v > 0)) {
-                    console.log("heard");
-                }
+                // if (data.some((v) => v > 0)) {
+                //     console.log("heard");
+                // }
 
                 const barCount = data.length;
                 const barWidth = canvas.width / barCount;
+                const capHeight = 3;
 
-                ctx.fillStyle = "#ffffff";
+                ctx.shadowColor = "#38bdf8";
+                ctx.shadowBlur = 30;
+
                 for (let i = 0; i < barCount; i++) {
                     const value = data[i] / 255;
-                    const barHeight = value * (canvas.height * 0.8);
-                    ctx.fillRect(i * barWidth, 0, barWidth - 1, barHeight);
+                    const barHeight = Math.max(value > 0 ? 6 : 0, value * (canvas.height * 0.75));
+                    if (barHeight <= 0) continue;
+
+                    const x = i * barWidth;
+                    const w = Math.max(1, barWidth - 1);
+
+                    const grad = ctx.createLinearGradient(0, 0, 0, barHeight);
+                    grad.addColorStop(0, "rgba(2, 132, 199, .9)");
+                    grad.addColorStop(0.55, "rgba(6, 182, 212, 0.75)");
+                    grad.addColorStop(1, "rgba(153, 246, 228, 0.95)");
+
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(x, 0, w, barHeight);
+
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillRect(x, Math.max(0, barHeight - capHeight), w, Math.min(capHeight, barHeight));
                 }
+                ctx.restore();
             } 
             draw();
 
