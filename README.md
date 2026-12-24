@@ -14,6 +14,9 @@ I combined a Slack bot and an Audio visualizer!
 
 (If you share your a tab with spotify/youtube, it also works!)
 
+
+I used [#advent-day-4-test](https://hackclub.enterprise.slack.com/archives/C0CTX2CB1QE) to test this bot. You may too!
+
 ---
 
 ### how I made it
