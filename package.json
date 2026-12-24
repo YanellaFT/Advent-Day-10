@@ -4,7 +4,7 @@
   "description": "slack bot + visualizer",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "npx tsx src/index.ts"
   },
   "repository": {
     "type": "git",
