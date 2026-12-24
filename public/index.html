@@ -6,7 +6,16 @@
         <link rel="stylesheet" href="/style.css">
     </head>
     <body>
-        <button id="shareBtn">Share Tab Audio</button>
+        <div class="settings">
+            <button id="shareBtn">Share Tab Audio</button>
+            <div class="instructions">
+                <p>
+                - press 'h' to switch to holiday mode (under construction) <br>
+                - press 'c' to send a crab 
+                </p>
+                
+            </div>
+        </div>
         <canvas id="canvas"></canvas>
 
         <script>
@@ -29,7 +38,7 @@
                 if (sandPattern && sandPattern.setTransform) {
                     sandPattern.setTransform(new DOMMatrix().scale(pixelScale, pixelScale));
                 }
-            }
+            };
 
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
@@ -39,17 +48,12 @@
             });
 
             shareBtn.addEventListener("click", async () => {
-                // const stream = await navigator.mediaDevices.getUserMedia({ 
-                //     audio: true, 
-                //     video: false 
-                // });
                 const stream = await navigator.mediaDevices.getDisplayMedia({
                     video: true,
                     audio: true,
                 });
 
                 const audioTracks = stream.getAudioTracks();
-                // console.log("audioTracks:", audioTracks.length, audioTracks[0]?.label || "none");
                 if (!audioTracks.length) {
                     stream.getTracks().forEach((track) => track.stop());
                     return;
@@ -61,7 +65,6 @@
                 }
 
                 await audioCtx.resume();
-                // console.log("audioCtx.state:", audioCtx.state);
 
                 if (source) {
                     source.disconnect();
@@ -75,79 +78,186 @@
                 data = new Uint8Array(analyser.frequencyBinCount);
             });
 
+            const crabs = [];
+            const seenCrabIds = new Set();
+
+            function spawnCrab(id) {
+                if (seenCrabIds.has(id)) return;
+                seenCrabIds.add(id);
+
+                const dir = Math.random() < 0.5 ? 1 : -1;
+                const speed = 1.5 + Math.random() * 4.5;
+                const y = canvas.height - 24 - Math.random() * 146;
+                const x = dir === 1 ? -40 : canvas.width + 40;
+
+                crabs.push({ id, x, y, dir, speed, phase: 0 });
+            }
+
+            function drawCrab(c, bobY) {
+                ctx.save();
+                ctx.shadowBlur = 0;
+                ctx.translate(c.x, bobY);
+                ctx.scale(c.dir, 1);
+
+                ctx.fillStyle = "#ef4444";
+                ctx.fillRect(-14, -8, 28, 14);
+                ctx.fillRect(-20, -12, 8, 6);
+                ctx.fillRect(12, -12, 8, 6);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(-6, -12, 4, 4);
+                ctx.fillRect(2, -12, 4, 4);
+
+                const legOffset = Math.sin(c.phase * 2) * 2;
+                ctx.strokeStyle = "#b91c1c";
+                ctx.lineWidth = 2;
+                for (const lx of [-10, -4, 4, 10]) {
+                    ctx.beginPath();
+                    ctx.moveTo(lx, 6);
+                    ctx.lineTo(lx + legOffset, 12);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+
+            function updateAndDrawCrabs() {
+                for (let i = crabs.length - 1; i >= 0; i--) {
+                    const c = crabs[i];
+                    c.x += c.dir * c.speed;
+                    c.phase += 0.25;
+
+                    if ((c.dir === 1 && c.x > canvas.width + 50) || (c.dir === -1 && c.x < -50)) {
+                        crabs.splice(i, 1);
+                        continue;
+                    }
+
+                    const bobY = c.y + Math.sin(c.phase) * 2;
+                    drawCrab(c, bobY);
+                }
+            }
+
             let lastLogTime = 0;
+
+            const shells = [
+                { xRatio: 0.08, yRatio: 0.14, radiusX: 16, radiusY: 10, color: "#fde68a", ridge: "#f59e0b" },
+                { xRatio: 0.24, yRatio: 0.28, radiusX: 14, radiusY: 9, color: "#fbcfe8", ridge: "#ec4899" },
+                { xRatio: 0.45, yRatio: 0.12, radiusX: 19, radiusY: 12, color: "#fed7aa", ridge: "#ea580c" },
+                { xRatio: 0.68, yRatio: 0.22, radiusX: 15, radiusY: 10, color: "#fef3c7", ridge: "#d97706" },
+                { xRatio: 0.88, yRatio: 0.16, radiusX: 15, radiusY: 9, color: "#fae8ff", ridge: "#c026d3" },
+                { xRatio: 0.15, yRatio: 0.52, radiusX: 18, radiusY: 11, color: "#ffedd5", ridge: "#f97316" },
+                { xRatio: 0.37, yRatio: 0.64, radiusX: 15, radiusY: 10, color: "#fce7f3", ridge: "#db2777" },
+                { xRatio: 0.58, yRatio: 0.48, radiusX: 19, radiusY: 12, color: "#fef08a", ridge: "#ca8a04" },
+                { xRatio: 0.81, yRatio: 0.58, radiusX: 16, radiusY: 10, color: "#f5d0fe", ridge: "#a21caf" },
+                { xRatio: 0.12, yRatio: 0.84, radiusX: 17, radiusY: 11, color: "#fde68a", ridge: "#d97706" },
+                { xRatio: 0.34, yRatio: 0.88, radiusX: 18, radiusY: 11, color: "#fed7aa", ridge: "#ea580c" },
+                { xRatio: 0.62, yRatio: 0.82, radiusX: 15, radiusY: 9, color: "#fbcfe8", ridge: "#ec4899" },
+                { xRatio: 0.86, yRatio: 0.87, radiusX: 17, radiusY: 11, color: "#fef3c7", ridge: "#eab308" },
+            ];
+
+            function drawShells() {
+                ctx.save();
+                ctx.shadowBlur = 0;
+
+                for (const s of shells) {
+                    const x = s.xRatio * canvas.width;
+                    const y = s.yRatio * canvas.height;
+
+                    ctx.save();
+                    ctx.translate(x, y);
+
+                    ctx.fillStyle = s.color;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, s.radiusX, s.radiusY, 0, Math.PI, 0);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = s.ridge;
+                    ctx.lineWidth = 2;
+                    for (const offset of [-0.6, -0.2, 0.2, 0.6]) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(s.radiusX * offset, -s.radiusY * 0.92);
+                        ctx.stroke();
+                    }
+
+                    ctx.restore();
+                }
+
+                ctx.restore();
+            }
 
             function draw() {
                 requestAnimationFrame(draw);
 
                 ctx.save();
-
+                ctx.shadowBlur = 0;
                 ctx.imageSmoothingEnabled = false;
+
                 if (sandPattern) {
                     ctx.fillStyle = sandPattern;
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
                 } else {
                     ctx.fillStyle = "#051650";
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
                 }
-
-                ctx.shadowBlur = 0;
-                // ctx.fillStyle = "#CBBD93";
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                if (!analyser || !data) {
-                    ctx.restore();
-                    return;
+                drawShells();
+
+                if (analyser && data) {
+                    analyser.getByteFrequencyData(data);
+
+                    let peak = 0;
+                    for (let i = 0; i < data.length; i++) {
+                        if (data[i] > peak) peak = data[i];
+                    }
+
+                    const now = performance.now();
+                    if (now - lastLogTime > 1000) {
+                        console.log("peak:", peak);
+                        lastLogTime = now;
+                    }
+
+                    const barCount = data.length;
+                    const barWidth = canvas.width / barCount;
+                    const capHeight = 3;
+
+                    ctx.shadowColor = "#38bdf8";
+                    ctx.shadowBlur = 30;
+
+                    for (let i = 0; i < barCount; i++) {
+                        const value = data[i] / 255;
+                        const barHeight = Math.max(value > 0 ? 6 : 0, value * (canvas.height * 0.75));
+                        if (barHeight <= 0) continue;
+
+                        const x = i * barWidth;
+                        const w = Math.max(1, barWidth - 1);
+
+                        const grad = ctx.createLinearGradient(0, 0, 0, barHeight);
+                        grad.addColorStop(0, "rgba(2, 132, 199, .9)");
+                        grad.addColorStop(0.55, "rgba(6, 182, 212, 0.75)");
+                        grad.addColorStop(1, "rgba(153, 246, 228, 0.95)");
+
+                        ctx.fillStyle = grad;
+                        ctx.fillRect(x, 0, w, barHeight);
+
+                        ctx.fillStyle = "#ffffff";
+                        ctx.fillRect(x, Math.max(0, barHeight - capHeight), w, Math.min(capHeight, barHeight));
+                    }
                 }
 
-                analyser.getByteFrequencyData(data);
-
-                let peak = 0;
-                for (let i = 0; i < data.length; i++) {
-                    if (data[i] > peak) peak = data[i];
-                }
-
-                const now = performance.now();
-                if (now - lastLogTime > 1000) {
-                    console.log("peak:", peak);
-                    lastLogTime = now;
-                }
-
-                // if (data.some((v) => v > 0)) {
-                //     console.log("heard");
-                // }
-
-                const barCount = data.length;
-                const barWidth = canvas.width / barCount;
-                const capHeight = 3;
-
-                ctx.shadowColor = "#38bdf8";
-                ctx.shadowBlur = 30;
-
-                for (let i = 0; i < barCount; i++) {
-                    const value = data[i] / 255;
-                    const barHeight = Math.max(value > 0 ? 6 : 0, value * (canvas.height * 0.75));
-                    if (barHeight <= 0) continue;
-
-                    const x = i * barWidth;
-                    const w = Math.max(1, barWidth - 1);
-
-                    const grad = ctx.createLinearGradient(0, 0, 0, barHeight);
-                    grad.addColorStop(0, "rgba(2, 132, 199, .9)");
-                    grad.addColorStop(0.55, "rgba(6, 182, 212, 0.75)");
-                    grad.addColorStop(1, "rgba(153, 246, 228, 0.95)");
-
-                    ctx.fillStyle = grad;
-                    ctx.fillRect(x, 0, w, barHeight);
-
-                    ctx.fillStyle = "#ffffff";
-                    ctx.fillRect(x, Math.max(0, barHeight - capHeight), w, Math.min(capHeight, barHeight));
-                }
+                updateAndDrawCrabs();
                 ctx.restore();
-            } 
+            }
             draw();
 
-
+            window.addEventListener("keydown", (e) => {
+                if (e.repeat) return;
+                if (e.key.toLowerCase() === "c") {
+                    console.log("c pressed");
+                    const id = `${Date.now()}-${Math.random()}`;
+                    spawnCrab(id);
+                }
+            });
         </script>
     </body>
 </html>
