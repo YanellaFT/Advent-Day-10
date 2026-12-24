@@ -121,7 +121,7 @@
                 ctx.restore();
             }
 
-            function updateAndDrawCrabs() {
+            function updateCrabs() {
                 for (let i = crabs.length - 1; i >= 0; i--) {
                     const c = crabs[i];
                     c.x += c.dir * c.speed;
@@ -187,6 +187,85 @@
                 ctx.restore();
             }
 
+            function drawSanta() {
+                ctx.save();
+                ctx.shadowBlue = 0;
+
+                const scale = 3.5;
+                const anchorX = canvas.width - 245;
+                const anchorY = 480;
+
+                ctx.save()
+                ctx.translate(anchorX, anchorY);
+                ctx.scale(-scale, scale);
+
+                //towel
+                ctx.fillStyle = "#9ACD32";
+                ctx.fillRect(-48, 12, 96, 12);
+                ctx.fillStyle = "#38bdf8";
+                ctx.fillRect(-48, 16, 96, 4);
+
+                //legs
+                ctx.fillStyle = "#dc2626";
+                ctx.fillRect(4, 2, 22, 10);
+                ctx.fillStyle = "#1e293b";
+                ctx.fillRect(24, 2, 10, 10);
+
+                //body
+                ctx.fillStyle = "#dc2626";
+                ctx.fillRect(-22, -6, 30, 18);
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(-22, -6, 30, 4);
+                ctx.fillRect(-22, 9, 30, 3);
+
+                //head\
+                ctx.fillStyle = "#f6c286";
+
+                ctx.fillRect(-20, -20, 16, 14);
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(-22, -10, 20, 7);
+                ctx.fillStyle = "#0f172a";
+                ctx.fillRect(-18, -17, 6, 4);
+                ctx.fillRect(-10, -17, 6, 4);
+
+                //hat
+                ctx.fillStyle = "#dc2626";
+                ctx.beginPath();
+                ctx.moveTo(-22, -20);
+                ctx.lineTo(-4, -20);
+                ctx.lineTo(-16, -32);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(-23, -22, 21, 4);
+                ctx.fillRect(-19, -34, 5, 5);
+
+                //umbrella
+                ctx.fillStyle = "#cbd5e1";
+                ctx.fillRect(36, -46, 4, 58);
+
+                ctx.fillStyle = "#f97316";
+                ctx.beginPath();
+                ctx.arc(38, -42, 34, Math.PI, 0);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "#ffd700";
+                ctx.beginPath();
+                ctx.arc(38, -42, 34, Math.PI * 1.25, Math.PI * 1.5);
+                ctx.lineTo(38, -42);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(38, -42, 34, Math.PI * 1.75, Math.PI * 2);
+                ctx.lineTo(38, -42);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+            }
+
             function draw() {
                 requestAnimationFrame(draw);
 
@@ -202,6 +281,7 @@
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
 
                 drawShells();
+                drawSanta();
 
                 if (analyser && data) {
                     analyser.getByteFrequencyData(data);
@@ -245,7 +325,7 @@
                     }
                 }
 
-                updateAndDrawCrabs();
+                updateCrabs();
                 ctx.restore();
             }
             draw();
