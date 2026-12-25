@@ -17,6 +17,8 @@ I combined a Slack bot and an Audio visualizer!
 
 I used [#advent-day-4-test](https://hackclub.enterprise.slack.com/archives/C0CTX2CB1QE) to test this bot. You may too!
 
+It also will react to a secret word... can you figure it out? (hint: audio visualizer needs ___ to work)
+
 ---
 
 ### how I made it
