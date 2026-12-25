@@ -27,6 +27,16 @@ app.event("app_mention", async({ event, say }) => {
     });
 });
 
+app.message(/music/i, async ({ message, client }) => {
+    if (message.subtype !== undefined || !("ts" in message)) return;
+
+    await client.reactions.add({
+        channel: message.channel,
+        timestamp: message.ts,
+        name: "duck-dance",
+    });
+});
+
 const webApp = express();
 const publicURL = path.resolve("public");
 
